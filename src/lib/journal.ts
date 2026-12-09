@@ -34,6 +34,7 @@ import {
   serializeFollowUps,
   type FollowUp,
   type FollowUpFile,
+  type Habits,
 } from './followups';
 import { GitHub, type FileChange, type RepoInfo } from './github';
 import { emptyIndex, entriesFor, parseIndex, serializeIndex, withLearning, withSource, type JournalIndex } from './journalIndex';
@@ -301,11 +302,11 @@ export class Journal {
     return { data: { weekly: w, raw: text }, followUps: follow };
   }
 
-  /** Save follow-up answers on their own (e.g. from Today). */
-  async saveFollowUps(changes: FollowUp[], message = 'follow-ups'): Promise<FollowUpFile> {
+  /** Save follow-up answers and habit-board changes on their own, in one commit. */
+  async saveFollowUps(changes: FollowUp[], message = 'follow-ups', habits?: Habits): Promise<FollowUpFile> {
     let follow = emptyFollowUps();
     await this.gh.commit(this.branch, message, async (head) => {
-      follow = mergeFollowUps(parseFollowUps(await this.read(FOLLOWUPS_PATH, head)), changes);
+      follow = mergeFollowUps(parseFollowUps(await this.read(FOLLOWUPS_PATH, head)), changes, habits);
       return followUpFiles(follow);
     });
     return follow;

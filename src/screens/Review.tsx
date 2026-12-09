@@ -254,8 +254,13 @@ function WeeklyReview({ journal, overview, update, toast, go, week }: Props) {
   const { start, end } = weekRange(week);
   const wd = useMemo(() => weekData(index, week), [index, week]);
   const rs = recallStats(recall, start, end);
-  const closed = followUps.items.filter((f) => f.closed && f.closed >= start && f.closed <= end);
-  const done = closed.filter((f) => f.status === 'done' || f.status === 'partly');
+  // Commitments answered this week (habit check-ins included), with the week's last answer.
+  const inWeek = (d?: string) => !!d && d >= start && d <= end;
+  const closed = followUps.items
+    .map((f) => ({ f, last: [...(f.checks ?? [])].reverse().find((c) => inWeek(c.d))?.r }))
+    .filter(({ f, last }) => last || inWeek(f.closed))
+    .map(({ f, last }) => ({ ...f, mark: f.status === 'habit' && inWeek(f.closed) ? 'built' : (last ?? (f.status === 'done' ? 'full' : f.status === 'partly' ? 'partial' : 'none')) }));
+  const done = closed.filter((f) => f.mark !== 'none');
   const want = Object.keys(index.sources).filter((id) => index.sources[id].status === 'want');
   const draftId = `weekly.${week}`;
   const [loaded, setLoaded] = useState<WeeklyData | null>(null);
@@ -401,10 +406,10 @@ function WeeklyReview({ journal, overview, update, toast, go, week }: Props) {
             </div>
             {closed.length > 0 && (
               <div className="side-note small">
-                <span className="section-label">Follow-ups this week</span>
+                <span className="section-label">Commitments this week</span>
                 {closed.map((f) => (
                   <span key={f.id}>
-                    {f.status === 'done' ? '✓' : f.status === 'partly' ? '½' : '✕'} {f.text}
+                    {f.mark === 'built' ? '★' : f.mark === 'full' ? '✓' : f.mark === 'partial' ? '½' : '✕'} {f.text}
                     {f.outcome ? <span className="muted"> · {f.outcome}</span> : null}
                   </span>
                 ))}

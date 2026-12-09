@@ -114,5 +114,13 @@ export async function installDemo(): Promise<void> {
     { ...newFollowUp('Start: A 5-minute pre-mortem at the start of planning.', addDays(today, -38), addDays(today, -31), [], learningPath(addDays(today, -38), S.jo.id), 'j6w1-start'), status: 'done', closed: addDays(today, -31), outcome: 'Did it twice. It caught a missing sign-off both times.' },
   ]);
 
+  // A few more commitments for the Commitments tab (one late, some coming up). No habit board yet,
+  // so the demo opens on "Choose your habits".
+  await j.saveFollowUps([
+    newFollowUp('Stop: Checking chat in the first hour of work.', addDays(today, -9), addDays(today, -2), [], learningPath(addDays(today, -1), S.patient.id), 'demo-stop-chat'),
+    newFollowUp('Stop: Reading email before breakfast.', addDays(today, -4), addDays(today, 3), [], undefined, 'demo-stop-email'),
+    newFollowUp('Start: Walk without headphones once a day.', addDays(today, -13), addDays(today, 8), [], learningPath(addDays(today, -13), S.patient.id), 'demo-start-walk'),
+  ]);
+
   overrideSettings({ owner: OWNER, repo: REPO, token: 'demo-token', branch: 'main' });
 }

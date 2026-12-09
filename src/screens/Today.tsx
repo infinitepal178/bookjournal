@@ -1,14 +1,12 @@
-// Today: what's due (follow-ups, recall, the weekly review), and the way in to log.
+// Today: what's due (commitments, recall, the weekly review), and the way in to log.
 
-import { useMemo, useState } from 'react';
-import type { Go, UpdateOverview } from '../App';
-import { FollowUpReview, applyAnswers, type Answer } from '../components/FollowUps';
-import { Icon, TypeBadge, type ToastState } from '../components/ui';
+import { useMemo } from 'react';
+import type { Go } from '../App';
+import { Icon, TypeBadge } from '../components/ui';
 import { addDays, dateKey, formatDay, formatLong, isoWeek, weekday } from '../lib/dates';
 import { typeInfo } from '../lib/entries';
 import { dueFollowUps } from '../lib/followups';
-import { explainError } from '../lib/github';
-import type { Journal, Overview } from '../lib/journal';
+import type { Overview } from '../lib/journal';
 import { daysWritten, entriesNewestFirst, recentSources, sourceStats, streaks } from '../lib/journalIndex';
 import { recallQueue } from '../lib/recall';
 import { loadDraft } from '../lib/store';
@@ -22,25 +20,9 @@ export function reviewWeek(today: string, weeklyDay: number): { week: string; da
   return { week: isoWeek(day).id, day };
 }
 
-export function Today({
-  journal,
-  overview,
-  update,
-  toast,
-  go,
-  openLog,
-}: {
-  journal: Journal;
-  overview: Overview;
-  update: UpdateOverview;
-  toast: (t: ToastState) => void;
-  go: Go;
-  openLog: (t?: LogTarget) => void;
-}) {
+export function Today({ overview, go, openLog }: { overview: Overview; go: Go; openLog: (t?: LogTarget) => void }) {
   const today = dateKey();
   const { index, config } = overview;
-  const [answers, setAnswers] = useState<Record<string, Answer>>({});
-  const [saving, setSaving] = useState(false);
 
   const written = useMemo(() => daysWritten(index), [index]);
   const { current, best } = streaks(written, today);
@@ -60,21 +42,6 @@ export function Today({
   const daysSince = Math.round((Date.parse(today) - Date.parse(rw.day)) / 86400000);
   const showWeekly = daysSince <= 2 && !overview.weeklies.has(rw.week) && written.size > 0;
   const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-  async function saveAnswers() {
-    setSaving(true);
-    try {
-      const changes = applyAnswers(due, answers, today);
-      const file = await journal.saveFollowUps(changes);
-      update((o) => ({ ...o, followUps: file }));
-      setAnswers({});
-      toast({ text: changes.length === 1 ? 'Saved' : `Saved ${changes.length} answers` });
-    } catch (e) {
-      toast({ text: explainError(e), error: true });
-    } finally {
-      setSaving(false);
-    }
-  }
 
   return (
     <div className="narrow stack" style={{ gap: 20 }}>
@@ -153,15 +120,16 @@ export function Today({
       )}
 
       {due.length > 0 && (
-        <section className="stack">
-          <h2 className="section-label">Did you try it?</h2>
-          <FollowUpReview items={due} answers={answers} onChange={setAnswers} today={today} />
-          {Object.keys(answers).length > 0 && (
-            <button className="btn primary" disabled={saving} onClick={saveAnswers}>
-              {saving ? 'Saving…' : 'Save answers'}
-            </button>
-          )}
-        </section>
+        <a className="card raised todo" href="#commitments/review">
+          <span className="count">{due.length}</span>
+          <span className="todo-text">
+            <b>{due.length === 1 ? 'commitment' : 'commitments'} to review</b>
+            <span className="small muted">Did you do what you said you'd start or stop?</span>
+          </span>
+          <span className="link accent" style={{ marginLeft: 'auto' }}>
+            Start
+          </span>
+        </a>
       )}
 
       {queue.due.length > 0 ? (

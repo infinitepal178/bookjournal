@@ -11,7 +11,8 @@ Each learning is tagged to its source. Type a title and your sources pop up; any
 
 - **Review → Recall:** each learning comes back after 1 day, 1 week, 1 month, 3 months and 6 months. Try to remember it, reveal it, and mark Remembered / Fuzzy / Forgot.
 - **Review → Weekly:** the week in numbers, your top 3 learnings, what you put into practice, what to read next, and a rotating deeper question (↻).
-- **Follow-ups:** your *stop* and *start* plans come back as "Did you try it?" on the day you choose.
+- **Commitments:** your *stop* and *start* plans come back on the day you choose. The tab shows the next 15 days; **Review N now** goes through what's due, one per screen: how it went (full / partial / none), then **resolve it**, **remind me once more**, or **always renew** (make it a habit).
+- **Habit board:** a few focus habits at a time (3 to start, up to 5). When one is built it moves to *Built* and the next one waiting in *Up next* takes its slot. Built habits can come back if they slip.
 - **Library:** every source with its learnings; reading list, finished (rating + what you took from it) and abandoned.
 - **History:** calendar, streak, and search across everything.
 
@@ -63,7 +64,8 @@ npm run demo         # builds dist-demo/bookjournal-demo.html: the app with made
 | `src/lib/journalIndex.ts` | Index, source type-ahead, search, streaks, week data |
 | `src/lib/recall.ts` | Recall ladder, daily queue, monthly log, rebuilding the schedule |
 | `src/lib/followups.ts` | Follow-ups and `followups.md` |
-| `src/screens/` | Connect, Today, Log, Library, Review, History, Follow-ups, Settings |
+| `src/lib/commitments.ts` | Answering commitments; the habit board (focus, Up next, built) |
+| `src/screens/` | Connect, Today, Log, Library, Review, Commitments, History, Settings |
 | `src/demo.ts` | Demo build only: in-memory repo with made-up data |
 | `tests/fake-github.mjs` | In-memory GitHub used by the tests and the demo |
 

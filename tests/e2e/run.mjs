@@ -228,20 +228,71 @@ try {
   check(fake.file(dayFile(today, 'the-patient-mind')).includes('sleep refills it'), 'saved after choosing to overwrite');
   check(json('.journal/followups.json').items.filter((f) => f.id.endsWith('-start') && f.text.startsWith('Start: Phone')).length === 1, 'editing does not duplicate follow-ups');
 
-  console.log('A follow-up comes due');
-  const items = json('.journal/followups.json').items.map((f) => (f.text.startsWith('Start: Phone') ? { ...f, due: today } : f));
-  fake.write('.journal/followups.json', JSON.stringify({ version: 1, items }));
+  console.log('Commitments: review flow');
+  const setDue = (pick) => {
+    const fl = json('.journal/followups.json');
+    fl.items = fl.items.map((f) => (pick(f) ? { ...f, due: pick(f) } : f));
+    fake.write('.journal/followups.json', JSON.stringify(fl));
+  };
+  setDue((f) => (f.text.startsWith('Stop: Checking chat') ? yesterday : f.text.startsWith('Start: Phone') ? today : null));
   await page.goto(URL + '#today');
   await page.reload();
-  await page.waitForSelector('text=Did you try it?');
+  await page.waitForSelector('text=commitments to review');
   check(await page.isVisible('nav .badge'), 'Today tab shows a dot');
-  await page.click('.followup:has-text("Phone in another room") button.chip:has-text("Done")');
-  await page.fill('textarea[aria-label^="What happened"]', 'Two mornings out of three.');
-  await shot(page, '15-followup-due');
-  await page.click('button:has-text("Save answers")');
-  await page.waitForSelector('.toast');
-  const done1 = json('.journal/followups.json').items.find((f) => f.text.startsWith('Start: Phone'));
-  check(done1?.status === 'done' && done1.outcome === 'Two mornings out of three.', 'answer saved with what happened');
+  await shot(page, '15-today-commitments');
+  await page.click('a:has-text("commitments to review")');
+  await page.waitForSelector('h1.q:has-text("Checking chat in the first hour")');
+  check(await page.waitForSelector('nav.tabbar', { state: 'hidden', timeout: 2000 }).then(() => true, () => false), 'tab bar hidden during the review');
+  check(await page.isVisible('text=1 day late'), 'late commitment comes first and says so');
+  await page.click('.big3 .partial');
+  await page.fill('#commit-note', 'Two mornings out of five.');
+  await page.click('.choice:has-text("Resolve it")');
+  await shot(page, '16-commit-review');
+  await page.click('.flow-foot button:has-text("Next")');
+  await page.waitForSelector('h1.q:has-text("Phone in another room")');
+  await page.click('.big3 .full');
+  await page.click('.choice:has-text("Always renew")');
+  check(await page.isVisible('text=Joins your focus habits (1 of 3)'), 'always renew says it joins the focus habits');
+  await page.click('[aria-label="How often?"] button:has-text("Every day")');
+  await shot(page, '17-commit-renew');
+  await page.click('.flow-foot button:has-text("Save all")');
+  await page.waitForSelector('text=Reviewed 2');
+  let fl = json('.journal/followups.json');
+  const stopItem = fl.items.find((f) => f.text.startsWith('Stop: Checking chat'));
+  const phone = fl.items.find((f) => f.text.startsWith('Start: Phone'));
+  check(stopItem?.status === 'partly' && stopItem.outcome === 'Two mornings out of five.' && stopItem.checks?.[0]?.r === 'partial', 'resolved with partial adherence and a note');
+  check(phone?.status === 'open' && phone.repeat === 1 && phone.due > today && phone.checks?.[0]?.r === 'full', 'renewed every day with a full check');
+  check(fl.habits?.focus?.[0] === phone.id && fl.habits.slots === 3, 'renewed commitment is now a focus habit');
+  check(/^commitments: 2 reviewed/.test(fake.commitMessages()[0]), `one commit for the review ("${fake.commitMessages()[0]}")`);
+  await shot(page, '18-commit-done');
+
+  console.log('Habit board');
+  await page.click('button:has-text("Done")');
+  await page.waitForSelector('text=Focus habits · 1 of 3');
+  await shot(page, '19-commitments');
+  await page.click('a:has-text("Manage")');
+  await page.click('[aria-label="How many at a time?"] button:has-text("5 habits")');
+  await page.fill('#habit-text', 'Recall before re-reading');
+  await page.click('button.btn:has-text("Add to focus")');
+  await shot(page, '20-habit-board');
+  await page.click('button:has-text("Save board")');
+  await page.waitForSelector('text=Focus habits · 2 of 5');
+  fl = json('.journal/followups.json');
+  const recallHabit = fl.items.find((f) => f.text === 'Start: Recall before re-reading');
+  check(fl.habits.slots === 5 && fl.habits.focus.length === 2 && recallHabit?.repeat === 3, 'board saved: 5 slots, new habit in focus');
+
+  console.log('Building a habit');
+  setDue((f) => (f.text.startsWith('Start: Phone') ? today : null));
+  await page.goto(URL + '#commitments');
+  await page.reload();
+  await page.click('button:has-text("Review 1 now")');
+  await page.click('.big3 .full');
+  await page.click(`.choice:has-text("It's a habit now")`);
+  await page.click('.flow-foot button:has-text("Save")');
+  await page.waitForSelector("text=Built: Phone in another room for the first hour.");
+  fl = json('.journal/followups.json');
+  check(fl.items.find((f) => f.text.startsWith('Start: Phone'))?.status === 'habit' && !fl.habits.focus.includes(phone.id), 'built habit leaves focus');
+  check((fake.file('followups.md') ?? '').includes('## Habits built\n\n- [x] Start: Phone in another room'), 'followups.md lists the built habit');
 
   console.log('Settings');
   await page.goto(URL + '#settings');
@@ -259,6 +310,7 @@ try {
     ['#library', '.list', '18-library-dark'],
     ['#history', '.tl-item', '19-history-dark'],
     ['#weekly', 'text=Top learnings of the week', '20-weekly-dark'],
+    ['#commitments', 'text=Focus habits', '20b-commitments-dark'],
   ]) {
     await dark.page.goto(URL + hash);
     await dark.page.waitForSelector(wait);
@@ -280,6 +332,7 @@ try {
     ['#history', '.tl-item', '24-history-wide'],
     ['#weekly', 'text=Top learnings of the week', '25-weekly-wide'],
     ['#review', 'text=How recall works', '26-review-wide'],
+    ['#commitments', 'text=Focus habits', '27-commitments-wide'],
   ]) {
     await wide.page.goto(URL + hash);
     await wide.page.waitForSelector(wait);

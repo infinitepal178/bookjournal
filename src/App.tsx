@@ -7,7 +7,7 @@ import { Journal, type Overview } from './lib/journal';
 import { recallQueue } from './lib/recall';
 import { clearDevice, loadSettings, type Settings as SettingsT } from './lib/store';
 import { Connect } from './screens/Connect';
-import { FollowUps } from './screens/FollowUps';
+import { Commitments } from './screens/Commitments';
 import { History } from './screens/History';
 import { Library } from './screens/Library';
 import { Log, type LogTarget } from './screens/Log';
@@ -15,15 +15,16 @@ import { Review } from './screens/Review';
 import { Settings } from './screens/Settings';
 import { Today } from './screens/Today';
 
-export type Tab = 'today' | 'library' | 'review' | 'history';
+export type Tab = 'today' | 'library' | 'review' | 'commitments' | 'history';
 type Page = Tab | 'log' | 'weekly' | 'settings' | 'followups';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'today', label: 'Today' },
   { id: 'library', label: 'Library' },
   { id: 'review', label: 'Review' },
+  { id: 'commitments', label: 'Commitments' },
   { id: 'history', label: 'History' },
 ];
-const PAGES: Page[] = ['today', 'library', 'review', 'history', 'log', 'weekly', 'settings', 'followups'];
+const PAGES: Page[] = ['today', 'library', 'review', 'commitments', 'history', 'log', 'weekly', 'settings', 'followups'];
 
 /** "#library/books/the-patient-mind" → { page: 'library', sub: 'books/the-patient-mind' } */
 function routeFromHash(): { page: Page; sub: string } {
@@ -105,11 +106,13 @@ export function App() {
 
   const today = dateKey();
   const page = route.page;
-  const activeTab: Tab = page === 'weekly' ? 'review' : page === 'followups' || page === 'settings' ? (page === 'followups' ? 'history' : 'today') : page === 'log' ? 'today' : page;
+  const activeTab: Tab = page === 'weekly' ? 'review' : page === 'followups' ? 'commitments' : page === 'settings' || page === 'log' ? 'today' : page;
+  // Step-by-step screens use the whole screen.
+  const fullScreen = page === 'log' || (page === 'commitments' && route.sub.startsWith('review'));
   const dueCount = overview ? dueFollowUps(overview.followUps, today).length + recallQueue(overview.recall, today, overview.config.recallPerDay).due.length : 0;
 
   const nav = (
-    <nav className="tabbar" aria-label="Sections" hidden={page === 'log'}>
+    <nav className="tabbar" aria-label="Sections" hidden={fullScreen}>
       <span className="brand">Learning journal</span>
       {TABS.map((t) => (
         <a key={t.id} href={`#${t.id}`} aria-current={activeTab === t.id ? 'page' : undefined}>
@@ -145,15 +148,16 @@ export function App() {
   else if (page === 'review' || page === 'weekly')
     body = <Review journal={journal} overview={overview} tab={page === 'weekly' ? 'weekly' : 'recall'} week={route.sub} update={update} toast={setToast} go={go} />;
   else if (page === 'history') body = <History journal={journal} overview={overview} day={route.sub} go={go} openLog={openLog} />;
-  else if (page === 'followups') body = <FollowUps journal={journal} overview={overview} update={update} toast={setToast} />;
+  else if (page === 'commitments' || page === 'followups')
+    body = <Commitments key={route.sub} journal={journal} overview={overview} sub={page === 'commitments' ? route.sub : ''} update={update} toast={setToast} go={go} />;
   else if (page === 'settings')
     body = <Settings settings={settings} journal={journal} overview={overview} update={update} onDisconnect={disconnect} toast={setToast} />;
-  else body = <Today journal={journal} overview={overview} update={update} toast={setToast} go={go} openLog={openLog} />;
+  else body = <Today overview={overview} go={go} openLog={openLog} />;
 
   return (
     <>
       {nav}
-      <main className="shell" style={page === 'log' ? { paddingBottom: 0 } : undefined}>
+      <main className="shell" style={fullScreen ? { paddingBottom: 0 } : undefined}>
         {body}
       </main>
       <Toast toast={toast} onDone={clearToast} />

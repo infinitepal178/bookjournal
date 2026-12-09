@@ -105,9 +105,9 @@ export function History({ journal, overview, day, go, openLog }: { journal: Jour
               )}
             </div>
           </div>
-          <a className="card todo" href="#followups" style={{ padding: 14 }}>
+          <a className="card todo" href="#commitments" style={{ padding: 14 }}>
             <span className="todo-text">
-              <b>Follow-ups</b>
+              <b>Commitments</b>
               <span className="small muted">{open ? `${open} open · what you said you'd start or stop` : 'Everything you said you’d start or stop, and how it went'}</span>
             </span>
             <span className="link accent" style={{ marginLeft: 'auto' }}>

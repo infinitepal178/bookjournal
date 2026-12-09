@@ -14,7 +14,9 @@
   - the four questions above, tagged to the source;
   - sources that work like tags: type and matches pop up, and anything new becomes a new source.
 - **Phase 2 (build): done.** Everything below is built and tested: unit tests, plus a browser run-through at phone size, in dark mode and on a wide screen. ⏸ Waiting for you to set up Pages and the token (Appendix B) and try it.
-- **Phase 3:** improvements from what you report after real use.
+- **Phase 3: in progress.** Done so far:
+  - Renamed the app to *Learning journal*.
+  - Added a **Commitments** tab. You chose option B (a review flow over the next 15 days) plus a habit board with 3–5 focus habits that recycle as habits get built. See `prototypes/commitments.html` for the three options you chose from.
 
 ## Decisions
 
@@ -142,6 +144,10 @@ The **Log** list is regenerated on every save. Any other `## Section` you add by
 
 Frontmatter holds `stats` (days, sources, learnings, recalled, remembered, follow-ups done), the IDs of your `top` 3 learnings and the `question`. The body has **Top learnings**, **What I applied**, **What to read next**, your answer to the rotating question, and **Next week I will start**.
 
+### Commitments and habits: `.journal/followups.json`
+
+Each item keeps `repeat` (days, for renewing ones) and `checks` (every answer: `{ d, r: full|partial|none, note }`). The file also holds the board: `"habits": { "slots": 3, "focus": [ids], "queue": [ids] }`. Built habits have `status: "habit"`. `followups.md` shows *Focus habits*, *Up next*, *Habits built*, *Open* and *Closed*, with ● ◐ ○ for each answer.
+
 ### Settings: `.journal/config.json`
 
 ```json
@@ -158,7 +164,7 @@ Frontmatter holds `stats` (days, sources, learnings, recalled, remembered, follo
 
 ## Screens
 
-The tab bar has **Today · Library · Review · History**. It sits at the bottom on phones and at the top on wide screens. Settings is the gear on Today. Addresses use the hash (`#today`, `#library/books/the-patient-mind`, `#review`, `#weekly/2026-W47`, `#history/2026-11-18`, `#followups`, `#settings`).
+The tab bar has **Today · Library · Review · Commitments · History**. It sits at the bottom on phones and at the top on wide screens. Settings is the gear on Today. Addresses use the hash (`#today`, `#library/books/the-patient-mind`, `#review`, `#weekly/2026-W47`, `#history/2026-11-18`, `#followups`, `#settings`).
 
 | Screen | What you do |
 |--------|-------------|
@@ -169,7 +175,8 @@ The tab bar has **Today · Library · Review · History**. It sits at the bottom
 | **Review → Recall** | Up to 5 cards a day: source, day and which review it is. **Reveal**, then Remembered / Fuzzy / Forgot (each shows when it comes back), an optional note, or **Retire**. **Save answers** is one commit. The side column explains the ladder and what's waiting. |
 | **Review → Weekly** | Left: the week in numbers, its learnings (star your top 3), and the follow-ups closed that week. Right: top learnings, what you put into practice, what to read next (your reading list as chips), a rotating deeper question with **↻**, and "Next week I'll start…" (becomes a follow-up). Earlier weeks via ‹ ›. |
 | **History** | Left: month calendar (a dot on days you logged; tap a day) and a link to all follow-ups. Right: search across learnings, continue / stop / start and source titles, and the timeline with **Edit** and **Open on GitHub**. |
-| **Follow-ups** | Due, coming up, and what happened, with Google Calendar links. |
+| **Commitments** | **Focus habits** at the top (3 to start, up to 5): each with its cadence, last answers and a "5 full in a row" meter. **Review N now** goes through what's due, one per screen: *Yes, fully / Partly / Not at all*, an optional note, then **Resolve it**, **Remind me once more** (1 day – 2 weeks) or **Always renew** (every day / 3 days / week). A renewing commitment is a habit: it joins focus if there's a free slot, or waits in *Up next* without reminders. Habits in focus get **Keep renewing**, **It's a habit now** (moves to *Built*; the next in line moves in) or **Close it**. Below that: a 15-day strip, what's coming up (with **Answer now** and Google Calendar links), and what's closed. |
+| **Habit board** (`#commitments/habits`) | Choose how many at a time (3, 4 or 5), reorder, move between focus and *Up next*, mark built, remove, add from your open commitments or type a new one, and bring a built habit back if it slips. |
 | **Settings** | The connected repo, a summary of your settings and **Edit settings on GitHub**, **Rebuild**, **Disconnect this device**. |
 
 ## Roadmap and tests

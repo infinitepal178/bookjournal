@@ -108,9 +108,8 @@ function Home({ overview, go }: Props) {
 
       <div className="two-col">
         <div className="stack" style={{ gap: 16 }}>
-          <HabitWidget overview={overview} go={go} />
-
-          {due.length ? (
+          {/* When something is due, reviewing it is the tab's first job. */}
+          {due.length > 0 && (
             <div className="card raised stack">
               <div>
                 <h2 style={{ fontSize: 20 }}>{due.length} to review now</h2>
@@ -122,9 +121,9 @@ function Home({ overview, go }: Props) {
                 Review {due.length} now
               </button>
             </div>
-          ) : (
-            <div className="card small muted">Nothing to review right now.</div>
           )}
+          <HabitWidget overview={overview} go={go} />
+          {due.length === 0 && <div className="card small muted">Nothing to review right now.</div>}
 
           <div className="strip" role="group" aria-label="Next 15 days">
             {Array.from({ length: DAYS }, (_, i) => {
@@ -563,23 +562,16 @@ function HabitBoard({ journal, overview, update, toast, go }: Props) {
           return (
             <div key={id} className="card stack" style={{ gap: 6, padding: 14 }}>
               {habitLine(f)}
-              <div className="row small" style={{ gap: 14 }}>
-                <button className="link" disabled={i === 0} onClick={() => setFile(move(file, id, -1))} aria-label={`Move ${kindOf(f).what} up`}>
-                  ↑
-                </button>
-                <button className="link" disabled={i === h.focus.length - 1} onClick={() => setFile(move(file, id, 1))} aria-label={`Move ${kindOf(f).what} down`}>
-                  ↓
-                </button>
-                <button className="link" onClick={() => setFile(buildHabit(file, id, today))}>
-                  Built
-                </button>
-                <button className="link" onClick={() => setFile(toggleFocus(file, id, today))}>
-                  To Up next
-                </button>
-                <button className="link" onClick={() => setFile(dropHabit(file, id, today))}>
-                  Remove
-                </button>
-              </div>
+              <HabitActions
+                name={kindOf(f).what}
+                up={i === 0 ? undefined : () => setFile(move(file, id, -1))}
+                down={i === h.focus.length - 1 ? undefined : () => setFile(move(file, id, 1))}
+                items={[
+                  { label: "It's a habit now ✓", run: () => setFile(buildHabit(file, id, today)) },
+                  { label: 'Move to Up next', run: () => setFile(toggleFocus(file, id, today)) },
+                  { label: 'Remove from board', run: () => setFile(dropHabit(file, id, today)), danger: true },
+                ]}
+              />
             </div>
           );
         })}
@@ -595,21 +587,16 @@ function HabitBoard({ journal, overview, update, toast, go }: Props) {
           return (
             <div key={id} className="card stack" style={{ gap: 6, padding: 14 }}>
               {habitLine(f)}
-              <div className="row small" style={{ gap: 14 }}>
-                <span className="tiny muted">#{i + 1}</span>
-                <button className="link" disabled={i === 0} onClick={() => setFile(move(file, id, -1))} aria-label={`Move ${kindOf(f).what} up`}>
-                  ↑
-                </button>
-                <button className="link" disabled={i === h.queue.length - 1} onClick={() => setFile(move(file, id, 1))} aria-label={`Move ${kindOf(f).what} down`}>
-                  ↓
-                </button>
-                <button className="link" onClick={() => setFile(toggleFocus(file, id, today))}>
-                  Into focus{h.focus.length >= h.slots ? ' (swap)' : ''}
-                </button>
-                <button className="link" onClick={() => setFile(dropHabit(file, id, today))}>
-                  Remove
-                </button>
-              </div>
+              <HabitActions
+                name={kindOf(f).what}
+                position={i + 1}
+                up={i === 0 ? undefined : () => setFile(move(file, id, -1))}
+                down={i === h.queue.length - 1 ? undefined : () => setFile(move(file, id, 1))}
+                items={[
+                  { label: `Move into focus${h.focus.length >= h.slots ? ' (swap)' : ''}`, run: () => setFile(toggleFocus(file, id, today)) },
+                  { label: 'Remove from board', run: () => setFile(dropHabit(file, id, today)), danger: true },
+                ]}
+              />
             </div>
           );
         })}
@@ -689,6 +676,50 @@ function HabitBoard({ journal, overview, update, toast, go }: Props) {
         <button className="btn primary" disabled={(!changed && !first) || saving || (first && !h.focus.length)} onClick={save}>
           {saving ? 'Saving…' : 'Save board'}
         </button>
+      </div>
+    </div>
+  );
+}
+
+/** ↑ / ↓ buttons and a "More" menu for one habit on the board (44px targets). */
+function HabitActions({ name, position, up, down, items }: { name: string; position?: number; up?: () => void; down?: () => void; items: { label: string; run: () => void; danger?: boolean }[] }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !(e.target as HTMLElement).closest('.menu') && setOpen(false);
+    document.addEventListener('click', close);
+    return () => document.removeEventListener('click', close);
+  }, [open]);
+  return (
+    <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+      {position !== undefined && <span className="tiny muted">#{position}</span>}
+      <button className="btn sm" disabled={!up} onClick={up} aria-label={`Move ${name} up`}>
+        ↑
+      </button>
+      <button className="btn sm" disabled={!down} onClick={down} aria-label={`Move ${name} down`}>
+        ↓
+      </button>
+      <div className="menu">
+        <button className="btn sm" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)}>
+          More ▾
+        </button>
+        {open && (
+          <div className="menu-pop" role="menu" aria-label={`More for ${name}`}>
+            {items.map((it) => (
+              <button
+                key={it.label}
+                role="menuitem"
+                className={it.danger ? 'danger' : undefined}
+                onClick={() => {
+                  setOpen(false);
+                  it.run();
+                }}
+              >
+                {it.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

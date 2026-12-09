@@ -175,7 +175,7 @@ function Recall({ journal, overview, update, toast, due, waiting }: Props & { du
                   </div>
                   <h2 className="cue">What did you learn from {src?.title ?? 'this'}?</h2>
                   {!st?.revealed ? (
-                    <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => set(id, { revealed: true })}>
+                    <button className="btn primary" style={{ alignSelf: 'flex-start', minWidth: 140 }} onClick={() => set(id, { revealed: true })}>
                       Reveal
                     </button>
                   ) : (

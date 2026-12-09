@@ -52,7 +52,8 @@ async function newPage(opts) {
 }
 
 async function shot(page, name) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  // Compare with the real screen width too: on a phone the browser zooms out to fit a page that is too wide.
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - Math.min(window.innerWidth, window.screen.width));
   check(over <= 0, `${name}: no sideways scrolling`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 }

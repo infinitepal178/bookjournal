@@ -49,6 +49,8 @@ interface Draft {
 const DRAFT_ID = 'log';
 const STEPS = 5;
 const ASK_OPTIONS = [3, 7, 14];
+/** Shown first when adding a source; the rest are behind "More…". */
+const COMMON_TYPES: SourceType[] = ['book', 'video', 'article'];
 const emptyFields = (): Fields => ({ learned: '', continue: '', stop: '', start: '' });
 const hasText = (f: Fields) => Object.values(f).some((v) => v.trim());
 
@@ -366,6 +368,8 @@ export function Log({
         )}
       </div>
 
+      {step === 0 && !sourceReady && <p className="hint" style={{ margin: 0 }}>{draft.newSource ? 'Add a title first' : 'Type or pick what you learned from first'}</p>}
+      {step === 1 && !draft.fields.learned.trim() && <p className="hint" style={{ margin: 0 }}>Write what you learned to go on</p>}
       <div className="flow-foot">
         {step === 0 && (
           <button className="btn primary" disabled={!sourceReady} onClick={next}>
@@ -427,6 +431,7 @@ function SourceStep({
 }) {
   const index = overview.index;
   const today = dateKey();
+  const [allTypes, setAllTypes] = useState(false);
   const stats = useMemo(() => sourceStats(index), [index]);
   const matches = useMemo(() => (query.trim() ? matchSources(index, query) : recentSources(index)), [index, query]);
   const exact = query.trim() ? exactSource(index, query) : undefined;
@@ -471,11 +476,16 @@ function SourceStep({
               <div className="field">
                 <span className="label">What is it?</span>
                 <div className="chips" role="group" aria-label="Type of source">
-                  {SOURCE_TYPES.map((t) => (
+                  {(allTypes || !COMMON_TYPES.includes(ns.type) ? SOURCE_TYPES : SOURCE_TYPES.filter((t) => COMMON_TYPES.includes(t.id))).map((t) => (
                     <button key={t.id} type="button" className="chip" aria-pressed={ns.type === t.id} onClick={() => set({ newSource: { ...ns, type: t.id } })}>
                       {t.label}
                     </button>
                   ))}
+                  {!allTypes && COMMON_TYPES.includes(ns.type) && (
+                    <button type="button" className="chip" onClick={() => setAllTypes(true)}>
+                      More…
+                    </button>
+                  )}
                 </div>
               </div>
               {(ns.type === 'book' || ns.type === 'course') && (

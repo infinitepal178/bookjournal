@@ -272,7 +272,7 @@ function SourceDetail({ journal, overview, update, toast, openLog, id }: Props &
       <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}>
         <TypeBadge type={summary.type} />
         <div className="stack" style={{ gap: 2, minWidth: 0 }}>
-          <h1 className="title" style={{ fontSize: 26, overflowWrap: 'anywhere' }}>
+          <h1 className="title" style={{ fontSize: 28, overflowWrap: 'anywhere' }}>
             {summary.title}
           </h1>
           <span className="small muted">
